@@ -4,6 +4,23 @@
   const $ = (s, root = document) => root.querySelector(s);
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
   const state = { products: [], filter: "all", category: "", query: "", sort: "default", page: 1, cart: [] };
+  const supplierCategories = new Map();
+  function indexCategories(nodes, parentPath = []) {
+    for (const node of (Array.isArray(nodes) ? nodes : [])) {
+      const path = [...parentPath, text(node.name)].filter(Boolean);
+      supplierCategories.set(String(node.category_id), path.join(" / "));
+      indexCategories(node.categories, path);
+    }
+  }
+  async function loadSupplierCategories() {
+    try {
+      const response = await fetch("/api/catalog?resource=categories&level=5", { headers: { Accept: "application/json" }, cache: "no-store" });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      const data = await response.json();
+      indexCategories(data.categories || []);
+      if (state.products.length) { state.products = state.products.map(p => normalize(p.raw, p.id)); renderCategories(); render(); }
+    } catch (_) { /* Product names remain searchable even if category metadata is temporarily unavailable. */ }
+  }
   const FEATURED_PRODUCTS = [
     {
       id: "featured-deye-sun-12k-sg04lp3", name: "Гібридний інвертор Deye SUN-12K-SG04LP3-EU",
@@ -83,7 +100,10 @@
   function normalize(p, i) {
     const imageValue = first(p.images?.[0]?.url, p.images?.[0], p.image, p.image_url, p.picture, p.photo, p.img, p.url_image, p.photo_url,
       p.picture_url, p.imageUrl, p.u);
-    const categories = [p.cat_top, p.cat_2l, p.cat, p.category_name, p.categoryName, p.category, p.group]
+    const rawCategoryIds = String(first(p.categories_id, p.category_ids, p.categoryId, "")).split(",").map(x => x.trim()).filter(Boolean);
+    const mappedPaths = rawCategoryIds.map(id => supplierCategories.get(id)).filter(Boolean);
+    const mappedCategory = mappedPaths.sort((a, b) => b.split(" / ").length - a.split(" / ").length)[0];
+    const categories = [mappedCategory, p.cat_top, p.cat_2l, p.cat, p.category_name, p.categoryName, p.category, p.group]
       .map(text).filter(Boolean);
     const category = [...new Set(categories)].join(" / ") || "Інше обладнання";
     // Yugtorg's "price" is in у.е.; "rrp" is the supplier's UAH retail price.
@@ -216,6 +236,7 @@
       while (page < MAX_PAGES) {
         const params = new URLSearchParams();
         params.set("limit", String(PAGE_LIMIT));
+        params.set("noresize", "1");
         if (afterId) params.set("after_id", afterId);
         const response = await fetch("/api/catalog?" + params.toString(), {
           headers: { Accept: "application/json" },
@@ -386,5 +407,5 @@
   state.products = FEATURED_PRODUCTS.map(normalize);
   renderCategories();
   render();
-  restoreCart(); renderCart(); loadCatalog();
+  restoreCart(); renderCart(); loadSupplierCategories(); loadCatalog();
 })();
