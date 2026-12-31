@@ -29,3 +29,5 @@
 .product-brand{display:block;min-height:18px;margin:6px 0 12px;color:#778078;font-size:11px;line-height:1.5}
 .product-name{min-height:3em}
 @media(max-width:760px){.filter-row{align-items:stretch;flex-direction:column}.filter-row .filter-chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px}#category-select{max-width:none;width:100%}}
+
+.checkout-form{display:grid;gap:7px;margin:0 0 14px}.checkout-form[hidden]{display:none}.checkout-form label{font-size:10px;font-weight:700;color:#59665c;margin-top:5px}.checkout-form input,.checkout-form textarea{width:100%;border:1px solid var(--line);border-radius:7px;padding:11px 12px;background:#fbfcfa;color:var(--ink);font:inherit;font-size:12px;min-width:0}.checkout-form textarea{resize:vertical}.checkout-form button{width:100%;margin-top:8px}.checkout-form button:disabled{opacity:.65;cursor:wait}.checkout-result{margin:8px 0 0;padding:10px;border-radius:7px;background:#edf5e6;color:#34551e;font-size:11px;line-height:1.5}
