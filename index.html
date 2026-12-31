@@ -75,7 +75,7 @@
         <div class="search-box"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input id="product-search" type="search" placeholder="Пошук за назвою, моделлю або брендом…" autocomplete="off"></div>
         <select id="product-sort" aria-label="Сортування"><option value="default">За популярністю</option><option value="price-asc">Спочатку дешевші</option><option value="price-desc">Спочатку дорожчі</option><option value="name">За назвою</option></select>
       </div>
-      <div class="filter-chips" id="filter-chips"><button class="chip active" data-filter="all">Усі товари</button><button class="chip" data-filter="batteries">Акумулятори</button><button class="chip" data-filter="inverters">Інвертори</button><button class="chip" data-filter="solar">Сонячна енергетика</button><button class="chip" data-filter="generators">Генератори</button></div>
+      <div class="filter-row"><div class="filter-chips" id="filter-chips"><button class="chip active" data-filter="all">Усі товари</button><button class="chip" data-filter="batteries">Акумулятори</button><button class="chip" data-filter="inverters">Інвертори</button><button class="chip" data-filter="solar">Сонячна енергетика</button><button class="chip" data-filter="generators">Генератори</button></div><select id="category-select" aria-label="Усі категорії"><option value="">Усі категорії</option></select></div>
       <div class="catalog-status" id="catalog-status"><span class="loader"></span> Завантажуємо актуальний каталог…</div>
       <div class="product-grid" id="product-grid"></div>
       <div class="catalog-empty" id="catalog-empty" hidden><b>За цим запитом товарів не знайдено</b><span>Спробуйте змінити фільтр або пошуковий запит.</span><button class="button button-outline" id="reset-filters">Скинути фільтри</button></div>
@@ -100,7 +100,6 @@
 
   <div class="cart-backdrop" id="cart-backdrop"></div><aside class="cart-drawer" id="cart-drawer" aria-label="Кошик" aria-hidden="true"><div class="drawer-head"><div><span class="eyebrow">ВАШЕ ЗАМОВЛЕННЯ</span><h3>Кошик <span class="cart-count">0</span></h3></div><button class="icon-button cart-close" aria-label="Закрити кошик">×</button></div><div class="cart-items" id="cart-items"><p class="cart-empty">Ваш кошик поки порожній.</p></div><div class="drawer-bottom"><div class="cart-total"><span>Разом</span><b id="cart-total">0 ₴</b></div><a class="button button-dark checkout-link" href="tel:+380975992969">Надіслати список у Telegram <span>↗</span></a><small>Це запит менеджеру, а не онлайн-оплата. Наявність, ціну та доставку підтвердимо окремо.</small></div></aside>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script>window.ENERGO_CONFIG={apiBase:"https://energoautonomy-nym4l9idp-skitalec05-6825s-projects.vercel.app"};</script>
   <script src="/app.js" defer></script>
 </body>
 </html>
