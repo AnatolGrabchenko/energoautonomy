@@ -14,7 +14,7 @@ module.exports = async function handler(req, res) {
     const items = req.body?.items;
     const name = clean(customer.name, 100);
     const phone = clean(customer.phone, 30);
-    const city = clean(customer.city, 100);
+    const city = clean(customer.city, 100);\n    const delivery = clean(customer.delivery, 100);\n    const deliveryDetails = clean(customer.deliveryDetails, 200);\n    const website = clean(customer.website, 120);\n    if (website) return res.status(400).json({ ok: false, error: 'Invalid request' });
     const comment = clean(customer.comment, 500);
     if (!name || !phonePattern.test(phone) || !city) {
       return res.status(400).json({ ok: false, error: 'Перевірте ім’я, телефон і місто.' });
@@ -34,7 +34,7 @@ module.exports = async function handler(req, res) {
     const orderId = 'EA-' + new Date().toISOString().slice(0,10).replace(/-/g,'') + '-' + randomUUID().slice(0,8).toUpperCase();
     const lines = normalized.map(x => `• ${x.name} × ${x.quantity}${x.sku ? ' (' + x.sku + ')' : ''}`).join('\n');
     const order = {
-      order_id: orderId, customer_name: name, phone, city, delivery: 'Потрібне узгодження',
+      order_id: orderId, customer_name: name, phone, city, delivery: [delivery || 'Потрібне узгодження', deliveryDetails].filter(Boolean).join(' · '),
       payment_method: 'Після підтвердження менеджером', payment_status: 'not_started',
       order_status: 'new', total: null, currency: 'UAH', items: normalized, comment,
       payment_provider: 'manager_confirmation'
