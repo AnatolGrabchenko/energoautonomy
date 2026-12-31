@@ -130,10 +130,24 @@
   }
   const validImage = url => {
     if (!url) return "";
-    if (/^https?:\/\//i.test(url)) return url;
+    if (/^https?:\\/\\//i.test(url)) return url;
     if (url.startsWith("//")) return "https:" + url;
     if (url.startsWith("/")) return "https://b2b.yugtorg.com" + url;
-    return "https://b2b.yugtorg.com/image/data/" + url.replace(/^.*\//, "");
+    return "https://b2b.yugtorg.com/image/data/" + url.replace(/^.*\\//, "");
+  };
+  const fallbackImage = product => {
+    const value = (product.category + " " + product.name).toLocaleLowerCase("uk");
+    if (/соняч|панел|solar/.test(value)) return "https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=900&q=82";
+    if (/генератор|generator/.test(value)) return "https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?auto=format&fit=crop&w=900&q=82";
+    if (/акумулятор|акб|battery|lifepo/.test(value)) return "https://images.unsplash.com/photo-1497435334941-8c899ee9e8e9?auto=format&fit=crop&w=900&q=82";
+    if (/зарядн|станц|power station/.test(value)) return "https://uk.ecoflow.com/cdn/shop/files/ecoflow-delta-2-max-portable-power-station-50811973960019_1780x.png?v=1776413281";
+    return "https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&w=900&q=82";
+  };
+  const imagePlaceholder = media => {
+    const ph = document.createElement("span");
+    ph.className = "product-placeholder";
+    ph.textContent = "EA";
+    media.replaceChildren(ph);
   };
   const toast = message => {
     const el = $("#toast");
@@ -193,14 +207,16 @@
       for (const p of visible) {
         const card = document.createElement("article"); card.className = "product-card";
         const media = document.createElement("div"); media.className = "product-image";
-        const imageUrl = validImage(p.image);
-        if (imageUrl) {
-          const img = document.createElement("img"); img.loading = "lazy"; img.alt = p.name; img.src = imageUrl;
-          img.addEventListener("error", () => { img.remove(); const ph = document.createElement("span"); ph.className = "product-placeholder"; ph.textContent = "EA"; media.append(ph); }, { once: true });
-          media.append(img);
-        } else {
-          const ph = document.createElement("span"); ph.className = "product-placeholder"; ph.textContent = "EA"; media.append(ph);
-        }
+        const imageUrl = validImage(p.image) || fallbackImage(p);
+        const img = document.createElement("img");
+        img.loading = "lazy"; img.decoding = "async"; img.alt = p.name; img.src = imageUrl;
+        img.addEventListener("error", () => {
+          if (img.dataset.fallbackApplied !== "true") {
+            img.dataset.fallbackApplied = "true";
+            img.src = fallbackImage(p);
+          } else imagePlaceholder(media);
+        });
+        media.append(img);
         const body = document.createElement("div"); body.className = "product-body";
         const category = document.createElement("span"); category.className = "product-category"; category.textContent = p.category;
         const name = document.createElement("h3"); name.className = "product-name"; name.textContent = p.name;
@@ -350,8 +366,9 @@
         controls.append(minus, qty, plus); row.append(info, controls); list.append(row);
       });
     }
+    const allPricesKnown = state.cart.length > 0 && state.cart.every(p => number(p.price) !== null);
     const total = state.cart.reduce((n, p) => n + (number(p.price) || 0) * p.qty, 0);
-    $("#cart-total").textContent = total ? money(total) : "За узгодженням";
+    $("#cart-total").textContent = allPricesKnown ? money(total) : (state.cart.length ? "Уточнимо ціну" : "0 ₴");
     saveCart();
   }
   function changeQty(id, delta) {
