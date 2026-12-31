@@ -1,0 +1,40 @@
+name: Live catalogue diagnostics
+on:
+  push:
+    branches: [redesign-light-premium]
+  workflow_dispatch:
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect production catalogue schema
+        run: |
+          for url in "https://energoautonomy.ua/api/catalog?limit=2" "https://energoautonomy.ua/api/yugtorg-catalog"; do
+            echo "SOURCE=$url"
+            code=$(curl -sS -L --max-time 20 -o /tmp/feed.json -w '%{http_code}' "$url" || true)
+            echo "HTTP=$code"
+            python3 - <<'PY'
+          import json
+          p='/tmp/feed.json'
+          try:
+              data=json.load(open(p))
+              def rows(x):
+                  if isinstance(x,list): return x
+                  if isinstance(x,dict):
+                      for k in ('products','items','offers','goods','data','result','rows','catalog'):
+                          if k in x:
+                              r=rows(x[k])
+                              if r:return r
+                  return []
+              items=rows(data)
+              print('ROOT_KEYS=', list(data)[:30] if isinstance(data,dict) else type(data).__name__)
+              print('ITEM_COUNT=',len(items))
+              for item in items[:2]:
+                  if isinstance(item,dict):
+                      print('PRODUCT_FIELDS=',sorted(item.keys()))
+                      print('PRODUCT_SAMPLE=',json.dumps(item,ensure_ascii=False)[:1600])
+          except Exception as e:
+              print('PARSE_ERROR=',str(e))
+              print('BODY=',open(p,errors='replace').read(500))
+          PY
+          done
