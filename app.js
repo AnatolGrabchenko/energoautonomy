@@ -4,6 +4,44 @@
   const $ = (s, root = document) => root.querySelector(s);
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
   const state = { products: [], filter: "all", category: "", query: "", sort: "default", page: 1, cart: [] };
+  const FEATURED_PRODUCTS = [
+    {
+      id: "featured-deye-sun-12k-sg04lp3", name: "Гібридний інвертор Deye SUN-12K-SG04LP3-EU",
+      brand: "Deye", category: "Інвертори та UPS", sku: "SUN-12K-SG04LP3-EU",
+      description: "12 кВт · три фази · 48 В · низьковольтна батарея. Гібридне рішення для дому та бізнесу.",
+      image: "https://www.installhouse.ro/continut/produse/2678/1000/invertor-hibrid-trifazic-12kw-deye-sun-12k-sg04lp3-eu-sistem-de-monitorizare-incluse_7932.webp",
+      sourceUrl: "https://deye.com/product/sun-5-6-8-10-12k-sg04lp3-eu/"
+    },
+    {
+      id: "featured-ecoflow-delta-2-max", name: "Зарядна станція EcoFlow DELTA 2 Max",
+      brand: "EcoFlow", category: "Зарядні станції", sku: "DELTA 2 Max",
+      description: "2 048 Вт·год · вихід AC 2 400 Вт · акумулятор LFP · розширення до 6 кВт·год.",
+      image: "https://uk.ecoflow.com/cdn/shop/files/ecoflow-delta-2-max-portable-power-station-50811973960019_1780x.png?v=1776413281",
+      sourceUrl: "https://eu.ecoflow.com/products/delta-2-max"
+    },
+    {
+      id: "featured-must-lp16-48100", name: "Акумулятор MUST LP16-48100 LiFePO₄",
+      brand: "MUST", category: "LiFePO4 та літієві АКБ", sku: "LP16-48100",
+      description: "51,2 В · 100 А·год · літій-залізо-фосфатна батарея для систем накопичення енергії.",
+      image: "https://tools.net.ua/image/cache/catalog/easyphoto/17401/akkumulyatornaya-batareya-must-lp16-48100-51-2v-100-ah-lifepo4-2-600x600.jpg.pagespeed.ce._08GqHnUeC.jpg",
+      sourceUrl: "https://tools.net.ua/akkumulyatornaya-batareya-must-lp16-48100"
+    },
+    {
+      id: "featured-longi-x10-540", name: "Сонячна панель LONGi Hi-MO X10 540W",
+      brand: "LONGi", category: "Сонячна та вітрова енергетика", sku: "LR7-60HVH-540M",
+      description: "540 Вт · монокристалічний модуль · технологія HPBC 2.0. Точну комплектацію звіряйте з маркуванням панелі.",
+      image: "https://panpower.eu/api/media/049fa4134bb78a622c3a7f101b5df5aaa71c7383245613074d8e13efeddc39c1?w=1080",
+      sourceUrl: "https://static.longi.com/LR_7_60_HVH_535_560_M_V1_0_ee51fac8f9.pdf"
+    },
+    {
+      id: "featured-changchai-kt6500le", name: "Дизельний генератор Changchai KT6500LE",
+      brand: "Changchai", category: "Генератори", sku: "KT6500LE",
+      description: "Портативний дизельний генератор у відкритій рамі. Потужність, запуск і комплектацію уточнюйте за паспортом конкретної версії.",
+      image: "https://iororwxhipmkll5p.ldycdn.com/cloud/lnBpmKlmliSRmkikrjqjjq/KT6500LE.jpg",
+      sourceUrl: "https://www.changchai-kaito.com/5kva-diesel-silent-generator-KT6500LE.html"
+    }
+  ];
+
   const grid = $("#product-grid"), status = $("#catalog-status"), empty = $("#catalog-empty");
   const first = (...values) => values.find(v => v !== undefined && v !== null && String(v).trim() !== "");
   const text = value => String(value ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
@@ -62,6 +100,7 @@
       image: typeof imageValue === "string" ? imageValue : "",
       stock: text(first(p.stock, p.rest, p.quantity, p.availability, p.in_stock ? "В наявності" : "", "Уточнюйте наявність")),
       description: text(first(p.description_ukr, p.description, p.short_description, p.shortDescription, "")),
+      sourceUrl: text(first(p.sourceUrl, p.source_url, "")),
       raw: p
     };
   }
@@ -142,12 +181,14 @@
         const category = document.createElement("span"); category.className = "product-category"; category.textContent = p.category;
         const name = document.createElement("h3"); name.className = "product-name"; name.textContent = p.name;
         const brand = document.createElement("small"); brand.className = "product-brand"; brand.textContent = [p.brand, p.sku ? "Артикул: " + p.sku : ""].filter(Boolean).join(" · ");
+        const description = document.createElement("p"); description.className = "product-description"; description.textContent = p.description || "Характеристики та комплектацію уточнюйте у менеджера.";
+        const source = document.createElement("a"); source.className = "product-source"; source.href = p.sourceUrl || "#contacts"; source.target = p.sourceUrl ? "_blank" : "_self"; source.rel = "noopener noreferrer"; source.textContent = p.sourceUrl ? "Характеристики виробника ↗" : "Дізнатись більше";
         const meta = document.createElement("div"); meta.className = "product-meta";
         const price = document.createElement("b"); price.className = "product-price"; price.textContent = money(p.price);
         const stock = document.createElement("span"); stock.className = "product-stock"; stock.textContent = p.stock;
         meta.append(price, stock);
         const add = document.createElement("button"); add.type = "button"; add.className = "product-add"; add.textContent = "До кошика +"; add.addEventListener("click", () => addToCart(p));
-        body.append(category, name, brand, meta, add); card.append(media, body); grid.append(card);
+        body.append(category, name, brand, description, source, meta, add); card.append(media, body); grid.append(card);
       }
     }
     status.textContent = items.length.toLocaleString("uk-UA") + " товарів знайдено · показано " + visible.length.toLocaleString("uk-UA") + " · категорій: " + new Set(state.products.map(p => p.category)).size.toLocaleString("uk-UA");
@@ -221,9 +262,12 @@
         renderCategories();
         render();
       } else {
-        setStatus("Каталог поки недоступний: " + (error.message || "помилка завантаження"));
-        $("#catalog-footnote").textContent = "Не показуємо вигадані товари. Потрібно перевірити доступ до API постачальника та структуру відповіді.";
-        empty.hidden = false;
+        state.products = FEATURED_PRODUCTS.map(normalize);
+        renderCategories();
+        render();
+        status.textContent = "Показано " + state.products.length + " перевірених зразків обладнання · каталог постачальника тимчасово недоступний";
+        $("#catalog-footnote").textContent = "Це довідкові позиції за даними виробників, а не підтверджений залишок Yugtorg. Ціну, наявність і точну комплектацію підтверджує менеджер.";
+        empty.hidden = true;
       }
     }
   }
