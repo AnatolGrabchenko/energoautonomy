@@ -200,7 +200,7 @@
         // A legacy snapshot is already a complete response; never page it again.
         if (!directPaged || rows.length < PAGE_LIMIT) break;
         const last = rows[rows.length - 1];
-        const nextAfterId = String(first(last.product_id, last.productId, last.id));
+        const nextAfterId = String(first(last.product_id, last.productId, last.id, last.ID, last.product?.id, last.product?.product_id));
         if (!nextAfterId || nextAfterId === "undefined" || nextAfterId === afterId) {
           throw new Error("Не вдалося визначити product_id для наступної сторінки Yugtorg");
         }
@@ -241,7 +241,7 @@
     if (existing) existing.qty++; else state.cart.push({ id: product.id, name: product.name, price: product.price, category: product.category, qty: 1 });
     renderCart(); toast("Додано до кошика");
   }
-  function renderCart() {
+  function renderCart() {\n    const checkout = $("#checkout-form"); if (checkout) checkout.hidden = state.cart.length === 0;
     const count = state.cart.reduce((n, p) => n + p.qty, 0);
     $$(".cart-count").forEach(el => el.textContent = count);
     const list = $("#cart-items"); list.replaceChildren();
@@ -270,6 +270,39 @@
     item.qty += delta; if (item.qty <= 0) state.cart = state.cart.filter(p => p.id !== id);
     renderCart();
   }
+  const checkoutForm = $("#checkout-form");
+  if (checkoutForm) checkoutForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!state.cart.length) return toast("Кошик порожній");
+    const button = checkoutForm.querySelector('button[type="submit"]');
+    const payload = {
+      customer: {
+        name: $("#checkout-name").value.trim(),
+        phone: $("#checkout-phone").value.trim(),
+        city: $("#checkout-city").value.trim(),
+        comment: $("#checkout-comment").value.trim()
+      },
+      items: state.cart.map(p => ({ id: p.id, name: p.name, sku: p.sku || "", quantity: p.qty, displayedPrice: number(p.price) }))
+    };
+    if (!payload.customer.name || !payload.customer.phone || !payload.customer.city) {
+      toast("Заповніть ім’я, телефон і місто"); return;
+    }
+    button.disabled = true; button.textContent = "Надсилаємо…";
+    try {
+      const response = await fetch("/api/order", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(payload) });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || "Не вдалося надіслати замовлення");
+      state.cart = []; renderCart(); checkoutForm.reset();
+      const confirmation = $("#checkout-result");
+      confirmation.textContent = "Заявку " + result.orderId + " прийнято. Менеджер зв’яжеться для підтвердження ціни, наявності та доставки.";
+      confirmation.hidden = false;
+      toast("Заявку надіслано");
+    } catch (error) {
+      toast(error.message || "Помилка оформлення");
+    } finally {
+      button.disabled = false; button.textContent = "Надіслати заявку";
+    }
+  });
   function openCart() { $("#cart-drawer").classList.add("open"); $("#cart-backdrop").classList.add("open"); $("#cart-drawer").setAttribute("aria-hidden", "false"); document.body.style.overflow = "hidden"; }
   function closeCart() { $("#cart-drawer").classList.remove("open"); $("#cart-backdrop").classList.remove("open"); $("#cart-drawer").setAttribute("aria-hidden", "true"); document.body.style.overflow = ""; }
   $$(".cart-open").forEach(b => b.addEventListener("click", openCart));
