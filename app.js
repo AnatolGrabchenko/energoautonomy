@@ -279,6 +279,9 @@
         name: $("#checkout-name").value.trim(),
         phone: $("#checkout-phone").value.trim(),
         city: $("#checkout-city").value.trim(),
+        delivery: $("#checkout-delivery").value,
+        deliveryDetails: $("#checkout-delivery-details").value.trim(),
+        website: $("#checkout-website").value.trim(),
         comment: $("#checkout-comment").value.trim()
       },
       items: state.cart.map(p => ({ id: p.id, name: p.name, sku: p.sku || "", quantity: p.qty, displayedPrice: number(p.price) }))
