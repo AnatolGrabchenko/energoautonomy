@@ -5,7 +5,7 @@ module.exports = async function handler(req, res) {
   }
 
   const apiKey = process.env.YUGTORG_API_KEY || process.env.YUGTORG_APIKEY;
-  const supplierBase = (process.env.YUGTORG_API_BASE || "https://b2b.yugtorg.com/apiservices/export").replace(/\\/$/, "");
+  const supplierBase = (process.env.YUGTORG_API_BASE || "https://b2b.yugtorg.com/apiservices/export").replace(/\/$/, "");
   const limitRaw = Number.parseInt(req.query?.limit, 10);
   const afterId = String(req.query?.after_id || "").trim();
   const paged = Number.isFinite(limitRaw) && limitRaw > 0;
