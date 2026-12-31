@@ -238,10 +238,11 @@
   }
   function addToCart(product) {
     const existing = state.cart.find(x => x.id === product.id);
-    if (existing) existing.qty++; else state.cart.push({ id: product.id, name: product.name, price: product.price, category: product.category, qty: 1 });
+    if (existing) existing.qty++; else state.cart.push({ id: product.id, name: product.name, sku: product.sku, price: product.price, category: product.category, qty: 1 });
     renderCart(); toast("Додано до кошика");
   }
-  function renderCart() {\n    const checkout = $("#checkout-form"); if (checkout) checkout.hidden = state.cart.length === 0;
+  function renderCart() {
+    const checkout = $("#checkout-form"); if (checkout) checkout.hidden = state.cart.length === 0;
     const count = state.cart.reduce((n, p) => n + p.qty, 0);
     $$(".cart-count").forEach(el => el.textContent = count);
     const list = $("#cart-items"); list.replaceChildren();
@@ -261,8 +262,6 @@
     }
     const total = state.cart.reduce((n, p) => n + (number(p.price) || 0) * p.qty, 0);
     $("#cart-total").textContent = total ? money(total) : "За узгодженням";
-    const lines = state.cart.map(p => p.name + " × " + p.qty + " — " + money(p.price)).join("\n");
-    $(".checkout-link").href = "https://t.me/share/url?url=" + encodeURIComponent("https://energoautonomy.ua") + "&text=" + encodeURIComponent("Запит щодо замовлення ENERGOAUTONOMY:\n" + lines + "\n\nПрошу підтвердити наявність, ціну та доставку.");
     saveCart();
   }
   function changeQty(id, delta) {
