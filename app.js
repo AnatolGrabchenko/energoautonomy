@@ -223,8 +223,29 @@
     status.textContent = loading ? "Завантажуємо повний каталог постачальника…" : message;
     status.hidden = false;
   };
+  async function fetchCatalogPage(url, options) {
+    let lastError;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const response = await fetch(url, options);
+        if (response.ok) return response;
+        let detail = "HTTP " + response.status;
+        try {
+          const error = await response.clone().json();
+          if (error.details?.length) detail += " — " + error.details.join("; ");
+        } catch (_) {}
+        lastError = new Error(detail);
+        if (response.status < 500 || attempt === 2) throw lastError;
+      } catch (error) {
+        lastError = error;
+        if (attempt === 2) throw error;
+      }
+      await new Promise(resolve => setTimeout(resolve, 700 * (attempt + 1)));
+    }
+    throw lastError || new Error("Не вдалося завантажити сторінку каталогу");
+  }
   async function loadCatalog() {
-    const PAGE_LIMIT = 500;
+    const PAGE_LIMIT = 250;
     const MAX_PAGES = 1000;
     const byId = new Map();
     let afterId = "";
@@ -238,7 +259,7 @@
         params.set("limit", String(PAGE_LIMIT));
         params.set("noresize", "1");
         if (afterId) params.set("after_id", afterId);
-        const response = await fetch("/api/catalog?" + params.toString(), {
+        const response = await fetchCatalogPage("/api/catalog?" + params.toString(), {
           headers: { Accept: "application/json" },
           cache: "no-store"
         });
