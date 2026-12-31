@@ -159,25 +159,72 @@
     status.hidden = false;
   };
   async function loadCatalog() {
+    const PAGE_LIMIT = 500;
+    const MAX_PAGES = 1000;
+    const byId = new Map();
+    let afterId = "";
+    let page = 0;
+    let directPaged = false;
     setStatus("", true);
+    state.products = [];
     try {
-      const response = await fetch("/api/catalog", { headers: { Accept: "application/json" }, cache: "no-store" });
-      if (!response.ok) {
-        let detail = "HTTP " + response.status;
-        try { const error = await response.json(); if (error.details?.length) detail += " — " + error.details.join("; "); } catch (_) {}
-        throw new Error(detail);
+      while (page < MAX_PAGES) {
+        const params = new URLSearchParams();
+        params.set("limit", String(PAGE_LIMIT));
+        if (afterId) params.set("after_id", afterId);
+        const response = await fetch("/api/catalog?" + params.toString(), {
+          headers: { Accept: "application/json" },
+          cache: "no-store"
+        });
+        if (!response.ok) {
+          let detail = "HTTP " + response.status;
+          try { const error = await response.json(); if (error.details?.length) detail += " — " + error.details.join("; "); } catch (_) {}
+          throw new Error(detail);
+        }
+        const data = await response.json();
+        const rows = extractRows(data);
+        if (!rows.length) {
+          if (page === 0) throw new Error("API відповів, але список товарів не розпізнано");
+          break;
+        }
+        directPaged = response.headers.get("X-Catalog-Paginated") === "true";
+        const normalized = rows.map(normalize).filter(p => p.name);
+        for (const product of normalized) byId.set(product.id, product);
+        state.products = [...byId.values()];
+        page++;
+        renderCategories();
+        render();
+        setStatus("Завантажено " + state.products.length.toLocaleString("uk-UA") + " товарів" +
+          (directPaged ? " · сторінка " + page + " · триває синхронізація…" : " · резервний каталог"), true);
+
+        // A legacy snapshot is already a complete response; never page it again.
+        if (!directPaged || rows.length < PAGE_LIMIT) break;
+        const last = rows[rows.length - 1];
+        const nextAfterId = String(first(last.product_id, last.productId, last.id));
+        if (!nextAfterId || nextAfterId === "undefined" || nextAfterId === afterId) {
+          throw new Error("Не вдалося визначити product_id для наступної сторінки Yugtorg");
+        }
+        afterId = nextAfterId;
       }
-      const data = await response.json();
-      const rows = extractRows(data);
-      if (!rows.length) throw new Error("API відповів, але список товарів не розпізнано");
-      state.products = rows.map(normalize).filter(p => p.name);
+      if (page >= MAX_PAGES) throw new Error("Досягнуто захисний ліміт сторінок; перевірте параметри пагінації Yugtorg");
+      if (!state.products.length) throw new Error("Постачальник не повернув жодного товару");
+      status.textContent = "Каталог завантажено: " + state.products.length.toLocaleString("uk-UA") + " товарів";
+      $("#catalog-footnote").textContent = "Дані отримано з " + (directPaged ? "Yugtorg API" : "резервного каталогу") +
+        ". Перед оплатою менеджер підтвердить актуальну ціну та наявність.";
       renderCategories();
-      $("#catalog-footnote").textContent = "Каталог отримано з API постачальника. Ціна й наявність підтверджуються перед замовленням.";
       render();
     } catch (error) {
-      setStatus("Каталог поки недоступний: " + (error.message || "помилка завантаження"));
-      $("#catalog-footnote").textContent = "Не показуємо вигадані товари. Потрібно перевірити доступ до API постачальника та структуру відповіді.";
-      empty.hidden = false;
+      if (state.products.length) {
+        status.textContent = "Завантажено " + state.products.length.toLocaleString("uk-UA") +
+          " товарів; повна синхронізація перервана: " + (error.message || "помилка");
+        $("#catalog-footnote").textContent = "Показана частина каталогу. Перевірте API-ключ, ліміти та пагінацію постачальника.";
+        renderCategories();
+        render();
+      } else {
+        setStatus("Каталог поки недоступний: " + (error.message || "помилка завантаження"));
+        $("#catalog-footnote").textContent = "Не показуємо вигадані товари. Потрібно перевірити доступ до API постачальника та структуру відповіді.";
+        empty.hidden = false;
+      }
     }
   }
   function saveCart() {
