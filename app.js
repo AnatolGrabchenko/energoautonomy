@@ -378,5 +378,9 @@
   const more = $("#load-more"); if (more) more.addEventListener("click", () => { state.page++; render(); });
   $(".menu-toggle").addEventListener("click", () => $(".nav").classList.toggle("open"));
   $$(".nav a").forEach(a => a.addEventListener("click", () => $(".nav").classList.remove("open")));
+  // Render curated products immediately; supplier sync replaces them when its feed responds.
+  state.products = FEATURED_PRODUCTS.map(normalize);
+  renderCategories();
+  render();
   restoreCart(); renderCart(); loadCatalog();
 })();
