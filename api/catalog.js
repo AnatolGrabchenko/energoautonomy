@@ -14,7 +14,7 @@ module.exports = async function handler(req, res) {
     try {
       const response = await fetch(url, {
         headers: { Accept: "application/json", "User-Agent": "ENERGOAUTONOMY-Catalog-Proxy/1.0" },
-        signal: AbortSignal.timeout(12000),
+        signal: AbortSignal.timeout(7000),
         cache: "no-store"
       });
       if (!response.ok) throw new Error("Upstream HTTP " + response.status);
