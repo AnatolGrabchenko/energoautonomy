@@ -81,13 +81,15 @@
     return [];
   }
   function normalize(p, i) {
-    const imageValue = first(p.image, p.image_url, p.picture, p.photo, p.img, p.url_image, p.photo_url,
-      p.images?.[0]?.url, p.images?.[0], p.picture_url, p.imageUrl, p.u);
+    const imageValue = first(p.images?.[0]?.url, p.images?.[0], p.image, p.image_url, p.picture, p.photo, p.img, p.url_image, p.photo_url,
+      p.picture_url, p.imageUrl, p.u);
     const categories = [p.cat_top, p.cat_2l, p.cat, p.category_name, p.categoryName, p.category, p.group]
       .map(text).filter(Boolean);
     const category = [...new Set(categories)].join(" / ") || "Інше обладнання";
-    const price = first(p.price, p.price_uah, p.price_dealer, p.price1, p.price2, p.wholesale_price,
-      p.retail_price, p.retailPrice, p.priceWithTax, p.price_with_tax, p.cost, p.amount);
+    // Yugtorg's "price" is in у.е.; "rrp" is the supplier's UAH retail price.
+    // Never label the foreign-currency wholesale value as hryvnia.
+    const price = first(p.rrp_uah, p.rrp, p.price_uah, p.retail_price, p.retailPrice,
+      p.priceWithTax, p.price_with_tax, p.price, p.price_dealer, p.price1, p.price2, p.wholesale_price, p.cost, p.amount);
     return {
       id: String(first(p.id, p.product_id, p.productId, p.sku, p.code, p.artikul, i)),
       name: text(first(p.name_ukr, p.name, p.title, p.product_name, p.productName, p.label, p.model, p.artikul, "Товар каталогу")),
@@ -98,7 +100,9 @@
       categoryId: String(first(p.cat_id, p.category_id, p.categoryId, "")),
       price,
       image: typeof imageValue === "string" ? imageValue : "",
-      stock: text(first(p.stock, p.rest, p.quantity, p.availability, p.in_stock ? "В наявності" : "", "Уточнюйте наявність")),
+      stock: text(first(p.stock, p.rest, p.quantity, p.availability,
+        p.count === "немає" ? "Немає в наявності" : (p.count ? (p.count === "+++" ? "В наявності" : p.count === "++" ? "Обмежена кількість" : p.count === "+" ? "Мала кількість" : p.count) : ""),
+        p.in_stock ? "В наявності" : "", "Уточнюйте наявність")),
       description: text(first(p.description_ukr, p.description, p.short_description, p.shortDescription, "")),
       sourceUrl: text(first(p.sourceUrl, p.source_url, "")),
       raw: p
