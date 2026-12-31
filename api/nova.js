@@ -9,7 +9,7 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ success: false, error: 'Method not allowed' });
   }
 
-  const key = process.env.NOVA_POSHTA_API_KEY;
+  const key = process.env.NOVAPOSHTA_API_KEY || process.env.NOVA_POSHTA_API_KEY;
   if (!key) {
     return res.status(503).json({
       success: false,
