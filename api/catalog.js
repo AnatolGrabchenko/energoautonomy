@@ -14,6 +14,45 @@ module.exports = async function handler(req, res) {
   const limit = paged ? Math.min(limitRaw, 1000) : 0;
   const headers = { Accept: "application/json", "User-Agent": "ENERGOAUTONOMY-Catalog-Sync/2.0" };
 
+
+  // The standalone light-preview project has no supplier secret. It securely
+  // proxies catalog requests through the main Vercel project, where the
+  // Yugtorg key remains server-side. The bypass token is stored as a sensitive
+  // environment variable and is never returned to the browser.
+  if (!apiKey && process.env.CATALOG_UPSTREAM_URL && process.env.CATALOG_UPSTREAM_BYPASS) {
+    try {
+      const upstream = new URL(process.env.CATALOG_UPSTREAM_URL);
+      for (const [key, value] of Object.entries(req.query || {})) {
+        if (value !== undefined && value !== null && key !== "x-vercel-protection-bypass") {
+          upstream.searchParams.set(key, Array.isArray(value) ? value.join(",") : String(value));
+        }
+      }
+      upstream.searchParams.set("x-vercel-protection-bypass", process.env.CATALOG_UPSTREAM_BYPASS);
+      const response = await fetch(upstream, {
+        headers,
+        signal: AbortSignal.timeout(14000),
+        cache: "no-store"
+      });
+      const body = await response.text();
+      if (!response.ok) throw new Error("Upstream catalog HTTP " + response.status + (body ? ": " + body.slice(0, 300) : ""));
+      if (!body.trim()) throw new Error("Upstream catalog returned an empty response");
+      res.setHeader("Content-Type", response.headers.get("content-type") || "application/json; charset=utf-8");
+      res.setHeader("Cache-Control", "no-store");
+      for (const name of ["X-Catalog-Source", "X-Catalog-Paginated", "X-Catalog-Resource"]) {
+        const value = response.headers.get(name);
+        if (value) res.setHeader(name, value);
+      }
+      res.setHeader("X-Catalog-Proxy", "main-project");
+      return res.status(200).send(body);
+    } catch (error) {
+      res.setHeader("Cache-Control", "no-store");
+      return res.status(502).json({
+        error: "Не вдалося підключити каталог через основний сервер.",
+        details: [String(error && error.message || "upstream request failed")]
+      });
+    }
+  }
+
   if (apiKey) {
     try {
       const url = new URL(supplierBase + "/" + market);
