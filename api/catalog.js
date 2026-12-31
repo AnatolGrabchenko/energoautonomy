@@ -6,6 +6,8 @@ module.exports = async function handler(req, res) {
 
   const apiKey = process.env.YUGTORG_API_KEY || process.env.YUGTORG_APIKEY;
   const supplierBase = (process.env.YUGTORG_API_BASE || "https://b2b.yugtorg.com/apiservices/export").replace(/\/$/, "");
+  const resource = String(req.query?.resource || "products").toLowerCase();
+  const market = ["products", "categories", "category", "product"].includes(resource) ? resource : "products";
   const limitRaw = Number.parseInt(req.query?.limit, 10);
   const afterId = String(req.query?.after_id || "").trim();
   const paged = Number.isFinite(limitRaw) && limitRaw > 0;
@@ -14,12 +16,17 @@ module.exports = async function handler(req, res) {
 
   if (apiKey) {
     try {
-      const url = new URL(supplierBase + "/products");
+      const url = new URL(supplierBase + "/" + market);
       url.searchParams.set("apikey", apiKey);
       url.searchParams.set("lang", "ua");
-      if (paged) url.searchParams.set("limit", String(limit));
-      if (afterId) url.searchParams.set("after_id", afterId);
+      if (paged && market === "products") url.searchParams.set("limit", String(limit));
+      if (afterId && market === "products") url.searchParams.set("after_id", afterId);
       if (req.query?.category) url.searchParams.set("category", String(req.query.category));
+      if (req.query?.id) url.searchParams.set("id", String(req.query.id));
+      if (req.query?.parent) url.searchParams.set("parent", String(req.query.parent));
+      if (req.query?.level) url.searchParams.set("level", String(req.query.level));
+      if (req.query?.noresize) url.searchParams.set("noresize", String(req.query.noresize));
+      if (req.query?.var) url.searchParams.set("var", String(req.query.var));
       const response = await fetch(url, { headers, signal: AbortSignal.timeout(11000), cache: "no-store" });
       if (!response.ok) throw new Error("Yugtorg HTTP " + response.status);
       const body = await response.text();
@@ -31,7 +38,8 @@ module.exports = async function handler(req, res) {
       res.setHeader("Content-Type", "application/json; charset=utf-8");
       res.setHeader("Cache-Control", "public, s-maxage=180, stale-while-revalidate=900");
       res.setHeader("X-Catalog-Source", "yugtorg-direct");
-      res.setHeader("X-Catalog-Paginated", paged ? "true" : "false");
+      res.setHeader("X-Catalog-Paginated", market === "products" && paged ? "true" : "false");
+      res.setHeader("X-Catalog-Resource", market);
       return res.status(200).send(JSON.stringify(data));
     } catch (error) {
       if (afterId) {
