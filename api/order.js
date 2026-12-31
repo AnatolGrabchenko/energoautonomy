@@ -15,7 +15,8 @@ module.exports = async function handler(req, res) {
     const name = clean(customer.name, 100);
     const phone = clean(customer.phone, 30);
     const city = clean(customer.city, 100);
-    const delivery = clean(customer.delivery, 100);\n    const deliveryDetails = clean(customer.deliveryDetails, 200);\n    const website = clean(customer.website, 120);\n    if (website) return res.status(400).json({ ok: false, error: 'Invalid request' });
+    const delivery = clean(customer.delivery, 100);
+    const deliveryDetails = clean(customer.deliveryDetails, 200);\n    const website = clean(customer.website, 120);\n    if (website) return res.status(400).json({ ok: false, error: 'Invalid request' });
     const comment = clean(customer.comment, 500);
     if (!name || !phonePattern.test(phone) || !city) {
       return res.status(400).json({ ok: false, error: 'Перевірте ім’я, телефон і місто.' });
