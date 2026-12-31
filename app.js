@@ -130,10 +130,10 @@
   }
   const validImage = url => {
     if (!url) return "";
-    if (/^https?:\\/\\//i.test(url)) return url;
+    if (url.startsWith("http://") || url.startsWith("https://")) return url;
     if (url.startsWith("//")) return "https:" + url;
     if (url.startsWith("/")) return "https://b2b.yugtorg.com" + url;
-    return "https://b2b.yugtorg.com/image/data/" + url.replace(/^.*\\//, "");
+    return "https://b2b.yugtorg.com/image/data/" + url.split("/").pop();
   };
   const fallbackImage = product => {
     const value = (product.category + " " + product.name).toLocaleLowerCase("uk");
