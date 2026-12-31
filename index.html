@@ -7,7 +7,8 @@
   <meta name="description" content="ENERGOAUTONOMY — обладнання для енергонезалежності: інвертори, акумулятори LiFePO4, сонячні панелі, генератори та зарядні станції.">
   <link rel="canonical" href="https://energoautonomy.ua/">
   <link rel="preconnect" href="https://images.unsplash.com">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">\n  <link rel="stylesheet" href="/styles.css">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
   <title>ENERGOAUTONOMY — Енергія незалежності</title>
 </head>
 <body>
@@ -78,6 +79,7 @@
       <div class="catalog-status" id="catalog-status"><span class="loader"></span> Завантажуємо актуальний каталог…</div>
       <div class="product-grid" id="product-grid"></div>
       <div class="catalog-empty" id="catalog-empty" hidden><b>За цим запитом товарів не знайдено</b><span>Спробуйте змінити фільтр або пошуковий запит.</span><button class="button button-outline" id="reset-filters">Скинути фільтри</button></div>
+      <div class="catalog-more"><button class="button button-outline" id="load-more" type="button" hidden>Показати ще <span id="load-more-count"></span></button></div>
       <div class="catalog-footnote" id="catalog-footnote">Актуальну наявність та комплектацію підтвердить менеджер під час оформлення.</div>
     </section>
 
@@ -96,7 +98,7 @@
 
   <footer class="footer"><div class="footer-main"><a class="brand brand-footer" href="#"><span class="brand-mark"><svg viewBox="0 0 32 32"><path d="M18.8 2 6.5 17.1h8l-1.2 12.9 12.2-16h-8.1L18.8 2Z" fill="currentColor"/></svg></span><span class="brand-copy"><b>ENERGO<span>AUTONOMY</span></b><small>POWER YOUR FREEDOM</small></span></a><p>Обладнання та рішення<br>для енергетичної незалежності.</p><div class="footer-links"><a href="#catalog">Каталог</a><a href="#solutions">Рішення</a><a href="#about">Про нас</a></div><div class="footer-contact"><a href="tel:+380975992969">+38 097 599 29 69</a><a href="mailto:info@energoautonomy.ua">info@energoautonomy.ua</a><span>Україна</span></div></div><div class="footer-bottom"><span>© 2026 ENERGOAUTONOMY. Усі права захищено.</span><span>POWER YOUR FREEDOM <b>✳</b></span></div></footer>
 
-  <div class="cart-backdrop" id="cart-backdrop"></div><aside class="cart-drawer" id="cart-drawer" aria-label="Кошик" aria-hidden="true"><div class="drawer-head"><div><span class="eyebrow">ВАШЕ ЗАМОВЛЕННЯ</span><h3>Кошик <span class="cart-count">0</span></h3></div><button class="icon-button cart-close" aria-label="Закрити кошик">×</button></div><div class="cart-items" id="cart-items"><p class="cart-empty">Ваш кошик поки порожній.</p></div><div class="drawer-bottom"><div class="cart-total"><span>Разом</span><b id="cart-total">0 ₴</b></div><a class="button button-dark checkout-link" href="tel:+380975992969">Узгодити замовлення <span>↗</span></a><small>Менеджер підтвердить наявність, ціну та доставку.</small></div></aside>
+  <div class="cart-backdrop" id="cart-backdrop"></div><aside class="cart-drawer" id="cart-drawer" aria-label="Кошик" aria-hidden="true"><div class="drawer-head"><div><span class="eyebrow">ВАШЕ ЗАМОВЛЕННЯ</span><h3>Кошик <span class="cart-count">0</span></h3></div><button class="icon-button cart-close" aria-label="Закрити кошик">×</button></div><div class="cart-items" id="cart-items"><p class="cart-empty">Ваш кошик поки порожній.</p></div><div class="drawer-bottom"><div class="cart-total"><span>Разом</span><b id="cart-total">0 ₴</b></div><a class="button button-dark checkout-link" href="tel:+380975992969">Надіслати список у Telegram <span>↗</span></a><small>Це запит менеджеру, а не онлайн-оплата. Наявність, ціну та доставку підтвердимо окремо.</small></div></aside>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script>window.ENERGO_CONFIG={apiBase:"https://energoautonomy-nym4l9idp-skitalec05-6825s-projects.vercel.app"};</script>
   <script src="/app.js" defer></script>
