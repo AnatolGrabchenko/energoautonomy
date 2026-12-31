@@ -1,49 +1,75 @@
 (() => {
   "use strict";
-  const cfg = window.ENERGO_CONFIG || {};
-  const API = String(cfg.apiBase || "https://energoautonomy.vercel.app").replace(/\/$/, "");
   const PAGE_SIZE = 24;
   const $ = (s, root = document) => root.querySelector(s);
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
-  const state = { products: [], filter: "all", query: "", sort: "default", page: 1, cart: [] };
+  const state = { products: [], filter: "all", category: "", query: "", sort: "default", page: 1, cart: [] };
   const grid = $("#product-grid"), status = $("#catalog-status"), empty = $("#catalog-empty");
-  const money = value => {
-    const n = Number(String(value ?? "").replace(/[^\d,.-]/g, "").replace(",", "."));
-    return Number.isFinite(n) && n > 0 ? new Intl.NumberFormat("uk-UA", { maximumFractionDigits: 0 }).format(n) + " ₴" : "Ціну уточнюйте";
-  };
-  const numericPrice = value => {
-    const n = Number(String(value ?? "").replace(/[^\d,.-]/g, "").replace(",", "."));
+  const first = (...values) => values.find(v => v !== undefined && v !== null && String(v).trim() !== "");
+  const text = value => String(value ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  const number = value => {
+    if (typeof value === "number") return Number.isFinite(value) ? value : null;
+    const cleaned = String(value ?? "").replace(/\s/g, "").replace(/[^\d,.-]/g, "").replace(",", ".");
+    const n = Number(cleaned);
     return Number.isFinite(n) && n > 0 ? n : null;
   };
-  const first = (...values) => values.find(v => v !== undefined && v !== null && String(v).trim() !== "");
-  const unwrap = (data, depth = 0) => {
-    if (Array.isArray(data)) return data;
-    if (!data || typeof data !== "object" || depth > 6) return [];
-    for (const key of ["products", "items", "offers", "goods", "catalog", "result", "data", "rows", "list"]) {
-      const found = unwrap(data[key], depth + 1);
-      if (found.length) return found;
+  const money = value => {
+    const n = number(value);
+    return n ? new Intl.NumberFormat("uk-UA", { maximumFractionDigits: 0 }).format(n) + " ₴" : "Ціну уточнюйте";
+  };
+  const productLike = p => p && typeof p === "object" && !Array.isArray(p) &&
+    Boolean(first(p.name_ukr, p.name, p.title, p.product_name, p.productName, p.artikul, p.sku, p.product_id));
+  function extractRows(data, depth = 0, seen = new Set()) {
+    if (!data || depth > 9 || typeof data !== "object" || seen.has(data)) return [];
+    seen.add(data);
+    if (Array.isArray(data)) {
+      if (data.some(productLike)) return data.filter(productLike);
+      return data.flatMap(v => extractRows(v, depth + 1, seen));
+    }
+    if (productLike(data)) return [data];
+    const preferred = ["products", "items", "offers", "goods", "catalog", "result", "data", "rows", "list", "rests", "payload"];
+    for (const key of preferred) {
+      if (data[key] && typeof data[key] === "object") {
+        const rows = extractRows(data[key], depth + 1, seen);
+        if (rows.length) return rows;
+      }
+    }
+    const values = Object.values(data);
+    if (values.length && values.some(productLike)) return values.filter(productLike);
+    for (const value of values) {
+      const rows = extractRows(value, depth + 1, seen);
+      if (rows.length) return rows;
     }
     return [];
-  };
-  const normalize = (p, i) => {
-    const image = first(p.image, p.image_url, p.picture, p.photo, p.img, p.images?.[0]?.url, p.images?.[0], p.picture_url, p.u);
+  }
+  function normalize(p, i) {
+    const imageValue = first(p.image, p.image_url, p.picture, p.photo, p.img, p.url_image, p.photo_url,
+      p.images?.[0]?.url, p.images?.[0], p.picture_url, p.imageUrl, p.u);
+    const categories = [p.cat_top, p.cat_2l, p.cat, p.category_name, p.categoryName, p.category, p.group]
+      .map(text).filter(Boolean);
+    const category = [...new Set(categories)].join(" / ") || "Інше обладнання";
+    const price = first(p.price, p.price_uah, p.price_dealer, p.price1, p.price2, p.wholesale_price,
+      p.retail_price, p.retailPrice, p.priceWithTax, p.price_with_tax, p.cost, p.amount);
     return {
-      id: String(first(p.id, p.product_id, p.productId, p.sku, p.code, i)),
-      name: String(first(p.name, p.title, p.product_name, p.productName, p.label, p.model, "Товар каталогу")),
-      sku: String(first(p.sku, p.code, p.article, p.vendor_code, "")),
-      brand: String(first(p.brand, p.manufacturer, p.vendor, "")),
-      category: String(first(p.category_name, p.category, p.categoryName, p.group, "Обладнання")),
-      price: first(p.price, p.price_uah, p.priceWithTax, p.price_with_tax, p.retail_price, p.retailPrice, p.cost, p.amount),
-      image: typeof image === "string" ? image : "",
-      stock: String(first(p.stock, p.quantity, p.availability, p.in_stock ? "В наявності" : "", "Уточнюйте наявність")),
+      id: String(first(p.id, p.product_id, p.productId, p.sku, p.code, p.artikul, i)),
+      name: text(first(p.name_ukr, p.name, p.title, p.product_name, p.productName, p.label, p.model, p.artikul, "Товар каталогу")),
+      sku: text(first(p.artikul, p.sku, p.code, p.article, p.vendor_code, "")),
+      barcode: text(first(p.barcode, p.ean, "")),
+      brand: text(first(p.brand, p.manufacturer, p.vendor, "")),
+      category,
+      categoryId: String(first(p.cat_id, p.category_id, p.categoryId, "")),
+      price,
+      image: typeof imageValue === "string" ? imageValue : "",
+      stock: text(first(p.stock, p.rest, p.quantity, p.availability, p.in_stock ? "В наявності" : "", "Уточнюйте наявність")),
+      description: text(first(p.description_ukr, p.description, p.short_description, p.shortDescription, "")),
       raw: p
     };
-  };
+  }
   const validImage = url => {
     if (!url) return "";
     if (/^https?:\/\//i.test(url)) return url;
     if (url.startsWith("//")) return "https:" + url;
-    if (url.startsWith("/")) return API + url;
+    if (url.startsWith("/")) return "https://b2b.yugtorg.com" + url;
     return "https://b2b.yugtorg.com/image/data/" + url.replace(/^.*\//, "");
   };
   const toast = message => {
@@ -52,9 +78,9 @@
     el.textContent = message; el.classList.add("show");
     clearTimeout(toast.timer); toast.timer = setTimeout(() => el.classList.remove("show"), 2300);
   };
-  const categoryMatch = (product, filter) => {
+  const categoryMatch = (p, filter) => {
     if (filter === "all") return true;
-    const text = (product.category + " " + product.name + " " + product.brand).toLocaleLowerCase("uk");
+    const value = (p.category + " " + p.name + " " + p.brand).toLocaleLowerCase("uk");
     const groups = {
       batteries: ["акб", "акумулятор", "lifepo", "li-ion", "battery", "батаре"],
       inverters: ["інвертор", "inverter", "ups", "дбж", "безпереб"],
@@ -62,20 +88,40 @@
       generators: ["генератор", "generator", "електростанц"],
       charging: ["зарядн", "станц", "power station", "зарядна станція"]
     };
-    return (groups[filter] || []).some(word => text.includes(word));
+    return (groups[filter] || []).some(word => value.includes(word));
   };
   const filtered = () => {
     let items = state.products.filter(p => {
       const q = state.query.toLocaleLowerCase("uk").trim();
-      const text = [p.name, p.sku, p.brand, p.category].join(" ").toLocaleLowerCase("uk");
-      return (!q || text.includes(q)) && categoryMatch(p, state.filter);
+      const searchable = [p.name, p.sku, p.barcode, p.brand, p.category, p.description].join(" ").toLocaleLowerCase("uk");
+      const categoryOk = !state.category || p.category === state.category || p.category.startsWith(state.category + " / ");
+      return (!q || searchable.includes(q)) && categoryOk && categoryMatch(p, state.filter);
     });
     if (state.sort === "name") items.sort((a, b) => a.name.localeCompare(b.name, "uk"));
-    if (state.sort === "price-asc") items.sort((a, b) => (numericPrice(a.price) ?? Infinity) - (numericPrice(b.price) ?? Infinity));
-    if (state.sort === "price-desc") items.sort((a, b) => (numericPrice(b.price) ?? -1) - (numericPrice(a.price) ?? -1));
+    if (state.sort === "price-asc") items.sort((a, b) => (number(a.price) ?? Infinity) - (number(b.price) ?? Infinity));
+    if (state.sort === "price-desc") items.sort((a, b) => (number(b.price) ?? -1) - (number(a.price) ?? -1));
     return items;
   };
-  const render = () => {
+  function renderCategories() {
+    const select = $("#category-select");
+    if (!select) return;
+    const counts = new Map();
+    for (const p of state.products) {
+      const parts = p.category.split(" / ");
+      for (let i = 0; i < parts.length; i++) {
+        const path = parts.slice(0, i + 1).join(" / ");
+        counts.set(path, (counts.get(path) || 0) + 1);
+      }
+    }
+    const current = state.category;
+    select.replaceChildren(new Option("Усі категорії (" + state.products.length.toLocaleString("uk-UA") + ")", ""));
+    [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0], "uk")).forEach(([path, count]) => {
+      const depth = path.split(" / ").length - 1;
+      select.add(new Option((depth ? "— ".repeat(depth) : "") + path.split(" / ").at(-1) + " (" + count.toLocaleString("uk-UA") + ")", path));
+    });
+    select.value = current;
+  }
+  function render() {
     const items = filtered();
     const visible = items.slice(0, state.page * PAGE_SIZE);
     grid.replaceChildren();
@@ -87,52 +133,52 @@
         const imageUrl = validImage(p.image);
         if (imageUrl) {
           const img = document.createElement("img"); img.loading = "lazy"; img.alt = p.name; img.src = imageUrl;
-          img.addEventListener("error", () => { img.remove(); const placeholder = document.createElement("span"); placeholder.className = "product-placeholder"; placeholder.textContent = "EA"; media.append(placeholder); }, { once: true });
+          img.addEventListener("error", () => { img.remove(); const ph = document.createElement("span"); ph.className = "product-placeholder"; ph.textContent = "EA"; media.append(ph); }, { once: true });
           media.append(img);
         } else {
-          const placeholder = document.createElement("span"); placeholder.className = "product-placeholder"; placeholder.textContent = "EA"; media.append(placeholder);
+          const ph = document.createElement("span"); ph.className = "product-placeholder"; ph.textContent = "EA"; media.append(ph);
         }
         const body = document.createElement("div"); body.className = "product-body";
         const category = document.createElement("span"); category.className = "product-category"; category.textContent = p.category;
         const name = document.createElement("h3"); name.className = "product-name"; name.textContent = p.name;
+        const brand = document.createElement("small"); brand.className = "product-brand"; brand.textContent = [p.brand, p.sku ? "Артикул: " + p.sku : ""].filter(Boolean).join(" · ");
         const meta = document.createElement("div"); meta.className = "product-meta";
         const price = document.createElement("b"); price.className = "product-price"; price.textContent = money(p.price);
         const stock = document.createElement("span"); stock.className = "product-stock"; stock.textContent = p.stock;
         meta.append(price, stock);
         const add = document.createElement("button"); add.type = "button"; add.className = "product-add"; add.textContent = "До кошика +"; add.addEventListener("click", () => addToCart(p));
-        body.append(category, name, meta, add); card.append(media, body); grid.append(card);
+        body.append(category, name, brand, meta, add); card.append(media, body); grid.append(card);
       }
     }
-    status.textContent = items.length.toLocaleString("uk-UA") + " товарів знайдено · показано " + visible.length.toLocaleString("uk-UA");
-    const more = $("#load-more");
-    if (more) more.hidden = visible.length >= items.length;
-    const count = $("#load-more-count");
-    if (count) count.textContent = Math.max(0, items.length - visible.length).toLocaleString("uk-UA");
-  };
+    status.textContent = items.length.toLocaleString("uk-UA") + " товарів знайдено · показано " + visible.length.toLocaleString("uk-UA") + " · категорій: " + new Set(state.products.map(p => p.category)).size.toLocaleString("uk-UA");
+    const more = $("#load-more"); if (more) more.hidden = visible.length >= items.length;
+    const count = $("#load-more-count"); if (count) count.textContent = Math.max(0, items.length - visible.length).toLocaleString("uk-UA");
+  }
   const setStatus = (message, loading = false) => {
-    status.textContent = loading ? "Завантажуємо актуальний каталог постачальника…" : message;
+    status.textContent = loading ? "Завантажуємо повний каталог постачальника…" : message;
     status.hidden = false;
   };
   async function loadCatalog() {
     setStatus("", true);
-    const endpoints = [API + "/api/yugtorg-catalog", API + "/shop_data.json"];
-    let lastError = "";
-    for (const url of endpoints) {
-      try {
-        const response = await fetch(url, { headers: { Accept: "application/json" }, cache: "no-store" });
-        if (!response.ok) throw new Error("HTTP " + response.status);
-        const data = await response.json();
-        const rows = unwrap(data);
-        if (!rows.length) throw new Error("У відповіді API немає товарів");
-        state.products = rows.map(normalize).filter(p => p.name);
-        $("#catalog-footnote").textContent = "Каталог синхронізується з постачальником. Наявність та фінальну ціну підтверджує менеджер.";
-        render();
-        return;
-      } catch (error) { lastError = error.message || "Помилка завантаження"; }
+    try {
+      const response = await fetch("/api/catalog", { headers: { Accept: "application/json" }, cache: "no-store" });
+      if (!response.ok) {
+        let detail = "HTTP " + response.status;
+        try { const error = await response.json(); if (error.details?.length) detail += " — " + error.details.join("; "); } catch (_) {}
+        throw new Error(detail);
+      }
+      const data = await response.json();
+      const rows = extractRows(data);
+      if (!rows.length) throw new Error("API відповів, але список товарів не розпізнано");
+      state.products = rows.map(normalize).filter(p => p.name);
+      renderCategories();
+      $("#catalog-footnote").textContent = "Каталог отримано з API постачальника. Ціна й наявність підтверджуються перед замовленням.";
+      render();
+    } catch (error) {
+      setStatus("Каталог поки недоступний: " + (error.message || "помилка завантаження"));
+      $("#catalog-footnote").textContent = "Не показуємо вигадані товари. Потрібно перевірити доступ до API постачальника та структуру відповіді.";
+      empty.hidden = false;
     }
-    setStatus("Не вдалося завантажити каталог. " + lastError);
-    $("#catalog-footnote").textContent = "Каталог не замінюємо демонстраційними товарами. Перевіряємо підключення до постачальника.";
-    empty.hidden = false;
   }
   function saveCart() {
     try { localStorage.setItem("ea-cart", JSON.stringify(state.cart.map(({ id, name, price, category, qty }) => ({ id, name, price, category, qty })))); } catch (_) {}
@@ -166,11 +212,10 @@
         controls.append(minus, qty, plus); row.append(info, controls); list.append(row);
       });
     }
-    const total = state.cart.reduce((n, p) => n + (numericPrice(p.price) || 0) * p.qty, 0);
+    const total = state.cart.reduce((n, p) => n + (number(p.price) || 0) * p.qty, 0);
     $("#cart-total").textContent = total ? money(total) : "За узгодженням";
     const lines = state.cart.map(p => p.name + " × " + p.qty + " — " + money(p.price)).join("\n");
-    const link = $(".checkout-link");
-    link.href = "https://t.me/share/url?url=" + encodeURIComponent("https://energoautonomy.ua") + "&text=" + encodeURIComponent("Запит щодо замовлення ENERGOAUTONOMY:\n" + lines + "\n\nПрошу підтвердити наявність, ціну та доставку.");
+    $(".checkout-link").href = "https://t.me/share/url?url=" + encodeURIComponent("https://energoautonomy.ua") + "&text=" + encodeURIComponent("Запит щодо замовлення ENERGOAUTONOMY:\n" + lines + "\n\nПрошу підтвердити наявність, ціну та доставку.");
     saveCart();
   }
   function changeQty(id, delta) {
@@ -185,20 +230,17 @@
   $("#cart-backdrop").addEventListener("click", closeCart);
   $("#product-search").addEventListener("input", e => { state.query = e.target.value; state.page = 1; render(); });
   $("#product-sort").addEventListener("change", e => { state.sort = e.target.value; state.page = 1; render(); });
+  const catSelect = $("#category-select");
+  if (catSelect) catSelect.addEventListener("change", e => { state.category = e.target.value; state.page = 1; render(); });
   $$(".chip").forEach(b => b.addEventListener("click", () => {
     $$(".chip").forEach(x => x.classList.remove("active")); b.classList.add("active");
     state.filter = b.dataset.filter; state.page = 1; render();
   }));
-  $$("[data-category]").forEach(a => a.addEventListener("click", () => {
-    const label = (a.dataset.category + " " + a.textContent).toLocaleLowerCase("uk");
-    state.filter = label.includes("акб") || label.includes("акумулятор") ? "batteries" : label.includes("соняч") ? "solar" : label.includes("ups") || label.includes("інвертор") ? "inverters" : "generators";
-    $$(".chip").forEach(x => x.classList.toggle("active", x.dataset.filter === state.filter));
-    state.page = 1; render();
-  }));
-  $("#reset-filters").addEventListener("click", () => {
-    state.filter = "all"; state.query = ""; state.page = 1; $("#product-search").value = "";
+  $$("#reset-filters").forEach(b => b.addEventListener("click", () => {
+    state.filter = "all"; state.category = ""; state.query = ""; state.page = 1;
+    $("#product-search").value = ""; if (catSelect) catSelect.value = "";
     $$(".chip").forEach(x => x.classList.toggle("active", x.dataset.filter === "all")); render();
-  });
+  }));
   const more = $("#load-more"); if (more) more.addEventListener("click", () => { state.page++; render(); });
   $(".menu-toggle").addEventListener("click", () => $(".nav").classList.toggle("open"));
   $$(".nav a").forEach(a => a.addEventListener("click", () => $(".nav").classList.remove("open")));
