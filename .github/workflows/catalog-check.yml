@@ -1,0 +1,23 @@
+name: Catalogue integration checks
+
+on:
+  push:
+    branches:
+      - redesign-light-premium
+  pull_request:
+    branches:
+      - redesign-light-premium
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check api/catalog.js
