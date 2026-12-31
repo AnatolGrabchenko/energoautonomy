@@ -1,25 +1,40 @@
 # ENERGOAUTONOMY
 
-Інтернет-магазин енергообладнання (16 000+ товарів).
+Світлий преміальний storefront для магазину енергообладнання.
 
-Каталог · кошик · Нова Пошта · Monobank / LiqPay / IBAN QR · післяплата.
+## Поточна архітектура
 
-Телефон: **+380 97 599 29 69**
+- index.html — адаптивна головна сторінка.
+- styles.css — дизайн-система LIGHT PREMIUM.
+- app.js — пошук, фільтри, сортування, кошик і завантаження каталогу з API постачальника.
+- favicon.svg — фірмова іконка.
+- vercel.json — заголовки безпеки та правила кешування API.
 
-## Deploy на Vercel
+## Preview
 
-1. Import цей репозиторій на [vercel.com/new](https://vercel.com/new)
-2. Framework: Other
-3. Додайте Environment Variables (див. `.env.example`)
-4. Deploy
+Гілка redesign-light-premium використовується для окремого Vercel preview-проєкту. Основний домен не змінюється, доки не пройдені перевірки каталогу, замовлень, оплати та доставки.
 
-## Ключі
+## API та секрети
 
-| Змінна | Де взяти |
-|--------|----------|
-| `NOVA_POSHTA_API_KEY` | [my.novaposhta.ua](https://my.novaposhta.ua) → API |
-| `MONO_TOKEN` | [web.monobank.ua](https://web.monobank.ua) |
-| `SELLER_IBAN` / `SELLER_EDRPOU` / `SELLER_NAME` | Ваші реквізити |
-| `PUBLIC_BASE_URL` | URL після деплою |
+Frontend preview читає каталог через існуючий backend deployment. Секретні ключі не зберігаються у frontend і не комітяться до Git.
 
-Без ключів працюють каталог і **післяплата**.
+Поточні серверні інтеграції потребують перевірки/налаштування:
+
+- YUGTORG_API_KEY — API постачальника.
+- NOVAPOSHTA_API_KEY — API Нової Пошти (саме таку назву перевіряє поточний health endpoint; старий README помилково вказував NOVA_POSHTA_API_KEY).
+- MONO_TOKEN — токен Monobank, якщо використовується еквайринг.
+- TELEGRAM_BOT_TOKEN та TELEGRAM_CHAT_ID — повідомлення про замовлення.
+- ADMIN_SECRET — авторизація адміністративних API.
+- CRON_SECRET — захист запланованих задач.
+- BLOB_READ_WRITE_TOKEN — приватне зберігання замовлень.
+- SELLER_IBAN, SELLER_EDRPOU, SELLER_NAME — реквізити для IBAN/QR.
+
+Усі значення додаються тільки у Vercel → Project → Settings → Environment Variables. Не вставляйте ключі у вихідний код або публічні коміти.
+
+## Production cutover checklist
+
+1. Перевірити, що API постачальника повертає реальні товари, ціни та фото.
+2. Перевірити створення та збереження тестового замовлення.
+3. Перевірити Нову Пошту, Telegram та платіжний сценарій у тестовому режимі.
+4. Перевірити мобільну версію, SEO, політики та сторінки товарів.
+5. Лише після цього перемикати energoautonomy.ua та energoautonomy.vercel.app.
