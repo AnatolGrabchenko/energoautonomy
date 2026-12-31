@@ -18,7 +18,7 @@ module.exports = async function handler(req, res) {
   if (apiKey) {
     try {
       const url = new URL(supplierBase + "/products");
-      url.searchParams.set("apiKey", apiKey);
+      url.searchParams.set("apikey", apiKey);
       url.searchParams.set("lang", "ua");
       const response = await fetch(url, {
         headers,
