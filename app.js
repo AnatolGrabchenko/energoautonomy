@@ -404,7 +404,7 @@
   $("#product-sort").addEventListener("change", e => { state.sort = e.target.value; state.page = 1; render(); });
   const catSelect = $("#category-select");
   if (catSelect) catSelect.addEventListener("change", e => { state.category = e.target.value; state.filter = "all"; $(".chip").forEach(x => x.classList.toggle("active", x.dataset.filter === "all")); state.page = 1; render(); });
-  $("[data-category]").forEach(card => card.addEventListener("click", () => {
+  $$("[data-category]").forEach(card => card.addEventListener("click", () => {
     const label = (card.dataset.category + " " + card.textContent).toLocaleLowerCase("uk");
     state.category = ""; state.page = 1;
     state.filter = label.includes("соняч") ? "solar" : label.includes("акб") || label.includes("акумулятор") ? "batteries" : label.includes("ups") || label.includes("інвертор") ? "inverters" : "generators";
